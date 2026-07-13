@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>School Football Stats</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #0f4c3a 0%, #1b7a4f 100%);
+    min-height: 100vh;
+    color: #222;
+    padding: 20px;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+
+  header {
+    background: #0f4c3a;
+    color: #fff;
+    padding: 25px 30px;
+    text-align: center;
+  }
+
+  header h1 { font-size: 2rem; letter-spacing: 1px; }
+  header p { opacity: 0.85; margin-top: 5px; font-size: 0.95rem; }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 18px 25px;
+    background: #f4f6f5;
+    border-bottom: 1px solid #e1e5e3;
+    align-items: center;
+  }
+
+  .toolbar input[type="text"] {
+    flex: 1;
+    min-width: 180px;
+    padding: 9px 12px;
+    border: 1px solid #cfd6d3;
+    border-radius: 8px;
+    font-size: 0.95rem;
+  }
+
+  .toolbar input[type="text"]:focus {
+    outline: none;
+    border-color: #1b7a4f;
+    box-shadow: 0 0 0 3px rgba(27,122,79,0.15);
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    transition: transform 0.1s, box-shadow 0.2s;
+  }
+  button:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+  button:active { transform: translateY(0); }
+
+  .btn-primary { background: #1b7a4f; color: #fff; }
+  .btn-secondary { background: #4a5568; color: #fff; }
+  .btn-danger { background: #c53030; color: #fff; }
+  .btn-warn { background: #d69e2e; color: #fff; }
+  .btn-small { padding: 6px 10px; font-size: 0.82rem; }
+
+  .form-section {
+    padding: 20px 25px;
+    background: #fafbfa;
+    border-bottom: 1px solid #e1e5e3;
+  }
+
+  .form-section h2 {
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+    color: #0f4c3a;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+  }
+
+  .form-grid input, .form-grid select {
+    padding: 9px 10px;
+    border: 1px solid #cfd6d3;
+    border-radius: 8px;
+    font-size: 0.92rem;
+  }
+
+  .form-grid input:focus, .form-grid select:focus {
+    outline: none;
+    border-color: #1b7a4f;
+    box-shadow: 0 0 0 3px rgba(27,122,79,0.15);
+  }
+
+  .form-actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+
+  thead {
+    background: #0f4c3a;
+    color: #fff;
+  }
+
+  th, td {
+    padding: 12px 10px;
+    text-align: center;
+    border-bottom: 1px solid #e1e5e3;
+  }
+
+  th { cursor: pointer; user-select: none; }
+  th:hover { background: #145c46; }
+  th.sorted::after { content: " ▼"; font-size: 0.7rem; }
+  th.sorted.asc::after { content: " ▲"; }
+
+  tbody tr:hover { background: #f0f7f3; }
+
+  td input {
+    width: 60px;
+    padding: 5px;
+    border: 1px solid #cfd6d3;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+  td input:focus {
+    outline: none;
+    border-color: #1b7a4f;
+  }
+
+  .name-cell {
+    text-align: left !important;
+    font-weight: 600;
+  }
+
+  .actions-cell { white-space: nowrap; }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #718096;
+    font-style: italic;
+  }
+
+  footer {
+    padding: 15px;
+    text-align: center;
+    background: #f4f6f5;
+    color: #4a5568;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 700px) {
+    table { font-size: 0.82rem; }
+    th, td { padding: 8px 4px; }
+    td input { width: 45px; }
+    header h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>⚽ School Football Stats</h1>
+    <p>Track, edit and manage your team's performance</p>
+  </header>
+
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="🔍 Search player..." />
+    <button class="btn-secondary" onclick="exportData()">📤 Export</button>
+    <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📥 Import</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+    <button class="btn-danger" onclick="resetAll()">🗑 Reset All</button>
+  </div>
+
+  <div class="form-section">
+    <h2 id="formTitle">➕ Add New Player</h2>
+    <div class="form-grid">
+      <input type="text" id="pName" placeholder="Player name" />
+      <select id="pPosition">
+        <option value="GK">Goalkeeper</option>
+        <option value="DEF">Defender</option>
+        <option value="MID" selected>Midfielder</option>
+        <option value="FWD">Forward</option>
+      </select>
+      <input type="number" id="pApps" placeholder="Apps" min="0" value="0" />
+      <input type="number" id="pGoals" placeholder="Goals" min="0" value="0" />
+      <input type="number" id="pAssists" placeholder="Assists" min="0" value="0" />
+      <input type="number" id="pYellow" placeholder="Yellow" min="0" value="0" />
+      <input type="number" id="pRed" placeholder="Red" min="0" value="0" />
+    </div>
+    <div class="form-actions">
+      <button class="btn-primary" id="saveBtn" onclick="savePlayer()">Save Player</button>
+      <button class="btn-secondary" id="cancelBtn" onclick="cancelEdit()" style="display:none">Cancel</button>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto;">
+    <table id="statsTable">
+      <thead>
+        <tr>
+          <th class="name-cell" onclick="sortBy('name')">Name</th>
+          <th onclick="sortBy('position')">Pos</th>
+          <th onclick="sortBy('apps')">Apps</th>
+          <th onclick="sortBy('goals')">Goals</th>
+          <th onclick="sortBy('assists')">Assists</th>
+          <th onclick="sortBy('yellow')">Y</th>
+          <th onclick="sortBy('red')">R</th>
+          <th onclick="sortBy('rating')">Rating</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="statsBody"></tbody>
+    </table>
+    <div id="emptyMsg" class="empty" style="display:none;">No players yet. Add your first teammate above!</div>
+  </div>
+
+  <footer>
+    💾 Data is saved automatically in your browser. Use Export to keep a backup file.
+  </footer>
+</div>
+
+<script>
+  const STORAGE_KEY = 'schoolFootballStats';
+  let players = [];
+  let editingId = null;
+  let sortKey = 'rating';
+  let sortAsc = false;
+
+  // Load saved data
+  function loadData() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      players = saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      players = [];
+    }
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
+  }
+
+  function calcRating(p) {
+    // Simple rating: goals*4 + assists*3 + apps*1 - yellow*1 - red*5
+    return (p.goals * 4) + (p.assists * 3) + (p.apps * 1) - (p.yellow * 1) - (p.red * 5);
+  }
+
+  function render() {
+    const tbody = document.getElementById('statsBody');
+    const empty = document.getElementById('emptyMsg');
+    const search = document.getElementById('searchInput').value.toLowerCase();
+
+    let list = players.filter(p => p.name.toLowerCase().includes(search));
+
+    // Sort
+    list.sort((a, b) => {
+      let va = a[sortKey], vb = b[sortKey];
+      if (typeof va === 'string') {
+        return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+      }
+      return sortAsc ? va - vb : vb - va;
+    });
+
+    tbody.innerHTML = '';
+
+    if (list.length === 0) {
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      list.forEach(p => {
+        const rating = calcRating(p);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="name-cell">${escapeHtml(p.name)}</td>
+          <td>${escapeHtml(p.position)}</td>
+          <td><input type="number" min="0" value="${p.apps}" onchange="updateStat('${p.id}','apps',this.value)" /></td>
+          <td><input type="number" min="0" value="${p.goals}" onchange="updateStat('${p.id}','goals',this.value)" /></td>
+          <td><input type="number" min="0" value="${p.assists}" onchange="updateStat('${p.id}','assists',this.value)" /></td>
+          <td><input type="number" min="0" value="${p.yellow}" onchange="updateStat('${p.id}','yellow',this.value)" /></td>
+          <td><input type="number" min="0" value="${p.red}" onchange="updateStat('${p.id}','red',this.value)" /></td>
+          <td><strong>${rating}</strong></td>
+          <td class="actions-cell">
+            <button class="btn-warn btn-small" onclick="editPlayer('${p.id}')">✏️</button>
+            <button class="btn-danger btn-small" onclick="deletePlayer('${p.id}')">🗑</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Update sort indicators
+    document.querySelectorAll('th').forEach(th => th.classList.remove('sorted','asc'));
+    const headers = document.querySelectorAll('th');
+    const keys = ['name','position','apps','goals','assists','yellow','red','rating'];
+    const idx = keys.indexOf(sortKey);
+    if (idx >= 0 && headers[idx]) {
+      headers[idx].classList.add('sorted');
+      if (sortAsc) headers[idx].classList.add('asc');
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function updateStat(id, key, value) {
+    const p = players.find(x => x.id === id);
+    if (p) {
+      p[key] = Math.max(0, parseInt(value) || 0);
+      saveData();
+      render();
+    }
+  }
+
+  function savePlayer() {
+    const name = document.getElementById('pName').value.trim();
+    if (!name) { alert('Please enter a player name.'); return; }
+
+    const data = {
+      name,
+      position: document.getElementById('pPosition').value,
+      apps: parseInt(document.getElementById('pApps').value) || 0,
+      goals: parseInt(document.getElementById('pGoals').value) || 0,
+      assists: parseInt(document.getElementById('pAssists').value) || 0,
+      yellow: parseInt(document.getElementById('pYellow').value) || 0,
+      red: parseInt(document.getElementById('pRed').value) || 0,
+    };
+
+    if (editingId) {
+      const p = players.find(x => x.id === editingId);
+      if (p) Object.assign(p, data);
+      editingId = null;
+      document.getElementById('formTitle').textContent = '➕ Add New Player';
+      document.getElementById('saveBtn').textContent = 'Save Player';
+      document.getElementById('cancelBtn').style.display = 'none';
+    } else {
+      data.id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      players.push(data);
+    }
+
+    saveData();
+    clearForm();
+    render();
+  }
+
+  function editPlayer(id) {
+    const p = players.find(x => x.id === id);
+    if (!p) return;
+    editingId = id;
+    document.getElementById('pName').value = p.name;
+    document.getElementById('pPosition').value = p.position;
+    document.getElementById('pApps').value = p.apps;
+    document.getElementById('pGoals').value = p.goals;
+    document.getElementById('pAssists').value = p.assists;
+    document.getElementById('pYellow').value = p.yellow;
+    document.getElementById('pRed').value = p.red;
+    document.getElementById('formTitle').textContent = '✏️ Editing: ' + p.name;
+    document.getElementById('saveBtn').textContent = 'Update Player';
+    document.getElementById('cancelBtn').style.display = 'inline-block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelEdit() {
+    editingId = null;
+    clearForm();
+    document.getElementById('formTitle').textContent = '➕ Add New Player';
+    document.getElementById('saveBtn').textContent = 'Save Player';
+    document.getElementById('cancelBtn').style.display = 'none';
+  }
+
+  function deletePlayer(id) {
+    if (!confirm('Delete this player?')) return;
+    players = players.filter(p => p.id !== id);
+    saveData();
+    render();
+  }
+
+  function clearForm() {
+    document.getElementById('pName').value = '';
+    document.getElementById('pPosition').value = 'MID';
+    document.getElementById('pApps').value = 0;
+    document.getElementById('pGoals').value = 0;
+    document.getElementById('pAssists').value = 0;
+    document.getElementById('pYellow').value = 0;
+    document.getElementById('pRed').value = 0;
+  }
+
+  function sortBy(key) {
+    if (sortKey === key) {
+      sortAsc = !sortAsc;
+    } else {
+      sortKey = key;
+      sortAsc = false;
+    }
+    render();
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(players, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'football_stats_' + new Date().toISOString().slice(0,10) + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (Array.isArray(data)) {
+          if (confirm('This will replace all current data. Continue?')) {
+            players = data;
+            saveData();
+            render();
+            alert('Import successful!');
+          }
+        } else {
+          alert('Invalid file format.');
+        }
+      } catch (err) {
+        alert('Could not read file: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  function resetAll() {
+    if (!confirm('⚠️ Delete ALL players and stats? This cannot be undone.')) return;
+    if (!confirm('Are you REALLY sure?')) return;
+    players = [];
+    saveData();
+    render();
+  }
+
+  // Init
+  document.getElementById('searchInput').addEventListener('input', render);
+  loadData();
+  render();
+</script>
+
+</body>
+</html>
